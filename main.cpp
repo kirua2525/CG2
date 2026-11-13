@@ -46,6 +46,8 @@
 
 #define DIRECTINPUT_VERSION 0x0800 //DirectInputのバージョン指定
 #include <dinput.h>
+#include "DirectXFoundation.h"
+
 
 //#pragma comment(lib, "dinput8.lib")
 //#pragma comment(lib, "dxguid.lib")
@@ -952,10 +954,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//ポインタ
 	WindAPI* windAPI = nullptr;
 
+	DirectXFoundation* dxFoundation = nullptr;
+
 	//WindowsAPIの初期化
 	windAPI = new WindAPI();
 	windAPI->Initialize();
 
+	//DirectXの初期化
+	dxFoundation = new DirectXFoundation();
+	dxFoundation->Initialize();
 
 	HRESULT hr;
 
@@ -2114,6 +2121,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//WindowsAPI解放
 	delete windAPI;
 	windAPI = nullptr;
+
+	//DirectX解放
+	delete dxFoundation;
 
 #ifdef USE_IMGUI
 
