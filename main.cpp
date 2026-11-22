@@ -4,6 +4,7 @@
 #include <format>
 #include <math.h>
 #include "Math.h"
+#include <random>
 
 #include "DebugCamera.h"
 
@@ -115,6 +116,14 @@ struct ModelData {
 
 	std::vector<VertexData> vertices;
 	MaterialData material;
+
+};
+
+//パーティクル構造体
+struct Particle {
+
+	Transform transform;
+	Vector3 velocity;
 
 };
 
@@ -1915,6 +1924,27 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	indexDataSprite[0] = 0; indexDataSprite[1] = 1; indexDataSprite[2] = 2;
 	indexDataSprite[3] = 1; indexDataSprite[4] = 3; indexDataSprite[5] = 2;
 
+	//Particleの作成
+	Particle particles[kNumInstance];
+	for (uint32_t index = 0; index < kNumInstance; ++index) {
+
+		particles[index].transform.scale = { 1.0f, 1.0f, 1.0f };
+		particles[index].transform.rotate = { 0.0f, 0.0f, 0.0f };
+		particles[index].transform.translate = { index * 0.1f, index * 0.1f, index * 0.1f };
+		particles[index].velocity = { 0.0f, 1.0f, 0.0f };
+
+	}
+	const float kDeltaTime = 1.0f / 60.0f;
+
+	//乱数生成器の初期化
+	std::random_device seedGenerator;
+	std::mt19937 randomEngine(seedGenerator());
+
+	std::uniform_real_distribution<float> distribution(-1.0f, 1.0f);
+	//位置と速度を[-1, 1]でランダムに初期化
+	particles[index].transform.translate = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
+	particles[index].velocity = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
+
 	//ウィンドウのxボタンが押されるまでループ
 	while (msg.message != WM_QUIT) {
 
@@ -1967,38 +1997,24 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			materialDataSprite->uvTransform = uvTransformMatrix;
 
-			//materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
+			//materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialDatpaaa));
 			//materialData->uvTransform = uvTransformMatrix;
-
-				//Transformの作成
-				Transform transforms[kNumInstance];
-			for (uint32_t index = 0; index < kNumInstance; ++index) {
-
-				transforms[index].scale = { 1.0f, 1.0f, 1.0f };
-				transforms[index].rotate = { 0.0f, 0.0f, 0.0f };
-				transforms[index].translate = { index * 0.1f, index * 0.1f, index * 0.1f };
-
-			}
 
 			
 			Matrix4x4 viewProjectionMatrix = Multiply(viewMatrix, projectionMatrix);
 			for (uint32_t index = 0; index < kNumInstance; ++index) {
-				Matrix4x4 worldMatrix = MakeAffineMatrix(transforms[index].scale, transforms[index].rotate, transforms[index].translate);
+
+				particles[index].transform.translate.x += particles[index].velocity.x * kDeltaTime;
+				particles[index].transform.translate.y += particles[index].velocity.y * kDeltaTime;
+				particles[index].transform.translate.z += particles[index].velocity.z * kDeltaTime;
+
+				Matrix4x4 worldMatrix = MakeAffineMatrix(particles[index].transform.scale, particles[index].transform.rotate, particles[index].transform.translate);
 				instancingData[index].WVP = Multiply(worldMatrix, viewProjectionMatrix);
 				instancingData[index].World = worldMatrix;
-			}
-
-			//Transformの書き込む
-			for (uint32_t index = 0; index < kNumInstance; ++index) {
-
-				Matrix4x4 worldMatrix = MakeAffineMatrix(transforms[index].scale, transforms[index].rotate, transforms[index].translate);
-				Matrix4x4 worldViewProjectionMatrix = Multiply(worldMatrix, viewProjectionMatrix);
-				instancingData[index].WVP = worldViewProjectionMatrix;
-				instancingData[index].World = worldMatrix;
 
 			}
-
-
+			
+		
 			//キーボード情報の取得開始
 			keyboard->Acquire();
 
