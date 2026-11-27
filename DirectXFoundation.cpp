@@ -6,35 +6,13 @@
 
 using namespace Microsoft::WRL;
 
-void DirectXFoundation::Initialize() {
+void DirectXFoundation::Initialize(WindAPI* windAPI) {
 
-	//=====================================スワップチェーンの生成=============================================================
+	//NULL検出
+	assert(windAPI);
 
-	//スワップチェーンを生成する
-	Microsoft::WRL::ComPtr<IDXGISwapChain4> swapChain = nullptr;
-
-	DXGI_SWAP_CHAIN_DESC1 swapChainDesc{};
-	swapChainDesc.Width = WindAPI::kClientWidth;
-	swapChainDesc.Height = WindAPI::kClientHeight;
-	swapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-	swapChainDesc.SampleDesc.Count = 1;
-	swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-	swapChainDesc.BufferCount = 2;
-	swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-
-	dxgiFactory->CreateSwapChainForHwnd(
-		commandQueue.Get(),
-		windAPI->GetHwnd(),
-		&swapChainDesc,
-		nullptr,
-		nullptr,
-		reinterpret_cast<IDXGISwapChain1**>(swapChain.GetAddressOf()));
-
-	//コマンドキュー、ウィンドウハンドル、設定を渡して生成する
-	//hr = dxgiFactory->CreateSwapChainForHwnd(commandQueue.Get(), hwnd, &swapChainDesc, nullptr, nullptr, reinterpret_cast<IDXGISwapChain1**>(&swapChain));
-	assert(SUCCEEDED(hr));
-
-	//=================================================================================================================
+	//メンバ変数に記録
+	this->windAPI = windAPI;
 
 	//============================================深度バッファの生成=================================================================
 
@@ -334,6 +312,40 @@ void DirectXFoundation::CommandInitialize() {
 
 	hr = commandList->Close();
 	assert(SUCCEEDED(hr));
+
+}
+
+void DirectXFoundation::SwapchainGenerate() {
+
+
+//=====================================スワップチェーンの生成=============================================================
+
+//スワップチェーンを生成する
+	Microsoft::WRL::ComPtr<IDXGISwapChain4> swapChain = nullptr;
+
+	DXGI_SWAP_CHAIN_DESC1 swapChainDesc{};
+	swapChainDesc.Width = WindAPI::kClientWidth;
+	swapChainDesc.Height = WindAPI::kClientHeight;
+	swapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	swapChainDesc.SampleDesc.Count = 1;
+	swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+	swapChainDesc.BufferCount = 2;
+	swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+
+	dxgiFactory->CreateSwapChainForHwnd(
+		commandQueue.Get(),
+		windAPI->GetHwnd(),
+		&swapChainDesc,
+		nullptr,
+		nullptr,
+		reinterpret_cast<IDXGISwapChain1**>(swapChain.GetAddressOf()));
+
+	//コマンドキュー、ウィンドウハンドル、設定を渡して生成する
+	//hr = dxgiFactory->CreateSwapChainForHwnd(commandQueue.Get(), hwnd, &swapChainDesc, nullptr, nullptr, reinterpret_cast<IDXGISwapChain1**>(&swapChain));
+	assert(SUCCEEDED(hr));
+
+	//=================================================================================================================
+
 
 }
 
