@@ -7,7 +7,8 @@
 #include <dxgi1_6.h>
 #include <dxcapi.h>
 #include <wrl.h>
-
+#include <string>
+#include <format>
 
 
 class DirectXFoundation
@@ -61,6 +62,8 @@ public:
 	//ImGUiの初期化関数
 	void ImGuiInitialize();
 
+public:
+
 	//SRVに特化した公開用の関数
 	//SRVCPU
 	D3D12_CPU_DESCRIPTOR_HANDLE GetSRVCPUDescriptorHandle(uint32_t index);
@@ -70,6 +73,10 @@ public:
 
 	//スワップチェーンリソース
 	std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, 2> swapChainResources;
+
+	//getter
+	ID3D12Device* GetDevice() const { return device.Get(); }
+	D3D12GraphicsCommandList* GetCommandList() const { return commandList.Get(); }
 
 private:
 
@@ -130,6 +137,24 @@ private:
 	
 	//フェンス値
 	UINT64 fenceVal = 0;
+
+	//シェダーコンパイル
+	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
+		const std::wstring& filePath,
+		const wchar_t* profile
+	);
+
+	//バッファリソースの生成
+	Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(size_t sizeInBytes);
+
+	//テクスチャリソースの生成
+	Microsoft::WRL::ComPtr<ID3D12Resource> CreateTextureResource(const DirectX::TexMetadata& metadata);
+
+	//テクスチャデータの転送
+	void UploadTextureData(Microsoft::WRL::ComPtr<ID3D12Resource> texture, const DirectX::ScratchImage& mipImages);
+
+	//テクスチャファイルの読み込み
+	static DirectX::ScratchImage LoadTexture(const std::string& filePath);
 
 };
 
