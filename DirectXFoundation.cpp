@@ -1,4 +1,5 @@
 #include "DirectXFoundation.h"
+
 #include <cassert>
 
 #pragma comment(lib, "d3d12.lib")
@@ -6,13 +7,145 @@
 
 using namespace Microsoft::WRL;
 
-void DirectXFoundation::Initialize(WindAPI* windAPI) {
+D3D12_CPU_DESCRIPTOR_HANDLE DirectXFoundation::GetSRVCPUDescriptorHandle(uint32_t index) {
 
-	//NULL検出
-	assert(windAPI);
+	return GetCPUDescriptorHandle(srvDescriptorHeap, desriptorSizeSRV, index);
 
-	//メンバ変数に記録
-	this->windAPI = windAPI;
+}
+
+D3D12_GPU_DESCRIPTOR_HANDLE DirectXFoundation::GetSRVGPUDescriptorHandle(uint32_t index) {
+
+	return GetGPUDescriptorHandle(srvDescriptorHeap, desriptorSizeSRV, index);
+
+}
+
+Microsoft::WRL::ComPtr<ID3D12Resource> CreateDepthStencilTextureResource(Microsoft::WRL::ComPtr<ID3D12Device> device, int32_t width, int32_t height) {
+
+	//生成するResourceの設定
+	D3D12_RESOURCE_DESC resourceDesc{};
+	resourceDesc.Width = width;
+	resourceDesc.Height = height;
+	resourceDesc.MipLevels = 1;
+	resourceDesc.DepthOrArraySize = 1;
+	resourceDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	resourceDesc.SampleDesc.Count = 1;
+	resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+	resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+
+	//利用するHeapの設定
+	D3D12_HEAP_PROPERTIES heapProperties{};
+	heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
+
+	//深度値のクリア設定
+	D3D12_CLEAR_VALUE depthClearValue{};
+	depthClearValue.DepthStencil.Depth = 1.0f;
+	depthClearValue.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+
+	//Resourceの生成
+	Microsoft::WRL::ComPtr<ID3D12Resource> resource = nullptr;
+	HRESULT hr = device->CreateCommittedResource(
+
+		&heapProperties,
+		D3D12_HEAP_FLAG_NONE,
+		&resourceDesc,
+		D3D12_RESOURCE_STATE_DEPTH_WRITE,
+		&depthClearValue,
+		IID_PPV_ARGS(&resource));
+	assert(SUCCEEDED(hr));
+
+	return resource;
+
+}
+
+Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DirectXFoundation::CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible) {
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap = nullptr;
+	D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc{};
+	descriptorHeapDesc.Type = heapType;
+	descriptorHeapDesc.NumDescriptors = numDescriptors;
+	descriptorHeapDesc.Flags = shaderVisible ? D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE : D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+	HRESULT hr = device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&descriptorHeap));
+	assert(SUCCEEDED(hr));
+	return descriptorHeap;
+}
+
+D3D12_CPU_DESCRIPTOR_HANDLE DirectXFoundation::GetCPUDescriptorHandle(Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap, uint32_t descriptorSize, uint32_t index) {
+	D3D12_CPU_DESCRIPTOR_HANDLE handleCPU = descriptorHeap->GetCPUDescriptorHandleForHeapStart();
+	handleCPU.ptr += (descriptorSize * index);
+	return handleCPU;
+}
+
+D3D12_GPU_DESCRIPTOR_HANDLE DirectXFoundation::GetGPUDescriptorHandle(Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap, uint32_t descriptorSize, uint32_t index) {
+	D3D12_GPU_DESCRIPTOR_HANDLE handleGPU = descriptorHeap->GetGPUDescriptorHandleForHeapStart();
+	handleGPU.ptr += (descriptorSize * index);
+	return handleGPU;
+}
+
+void DirectXFoundation::CommandInitialize() {
+
+	HRESULT hr;
+
+	//コマンドキューを生成する
+	Microsoft::WRL::ComPtr<ID3D12CommandQueue> commandQueue = nullptr;
+	D3D12_COMMAND_QUEUE_DESC commandQueueDesc{};
+
+	hr = device->CreateCommandQueue(&commandQueueDesc, IID_PPV_ARGS(&commandQueue));
+	assert(SUCCEEDED(hr));
+
+	//コマンドアロケータを生成する
+	Microsoft::WRL::ComPtr<ID3D12CommandAllocator> commandAllocator = nullptr;
+	hr = device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator));
+
+	//コマンドアロケータの生成がうまくいかなかったので起動できない
+	assert(SUCCEEDED(hr));
+
+	//コマンドリストを生成する
+	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList = nullptr;
+	hr = device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocator.Get(), nullptr, IID_PPV_ARGS(&commandList));
+
+	//コマンドリストの生成がうまくいかなかったので起動できない
+	assert(SUCCEEDED(hr));
+
+	hr = commandList->Close();
+	assert(SUCCEEDED(hr));
+
+}
+
+void DirectXFoundation::SwapchainGenerate() {
+	HRESULT hr;
+
+	//=====================================スワップチェーンの生成=============================================================
+
+	//スワップチェーンを生成する
+	Microsoft::WRL::ComPtr<IDXGISwapChain4> swapChain = nullptr;
+
+	DXGI_SWAP_CHAIN_DESC1 swapChainDesc{};
+	swapChainDesc.Width = WindAPI::kClientWidth;
+	swapChainDesc.Height = WindAPI::kClientHeight;
+	swapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	swapChainDesc.SampleDesc.Count = 1;
+	swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+	swapChainDesc.BufferCount = 2;
+	swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+
+	hr = dxgiFactory->CreateSwapChainForHwnd(
+		commandQueue.Get(),
+		windAPI->GetHwnd(),
+		&swapChainDesc,
+		nullptr,
+		nullptr,
+		reinterpret_cast<IDXGISwapChain1**>(swapChain.GetAddressOf()));
+
+	//コマンドキュー、ウィンドウハンドル、設定を渡して生成する
+	//hr = dxgiFactory->CreateSwapChainForHwnd(commandQueue.Get(), hwnd, &swapChainDesc, nullptr, nullptr, reinterpret_cast<IDXGISwapChain1**>(&swapChain));
+	assert(SUCCEEDED(hr));
+
+	//=================================================================================================================
+
+
+}
+
+void DirectXFoundation::DepthbufferGenerating() {
+
 
 	//============================================深度バッファの生成=================================================================
 
@@ -20,28 +153,42 @@ void DirectXFoundation::Initialize(WindAPI* windAPI) {
 
 	//========================================================================================================================
 
+}
+
+void DirectXFoundation::DescriptorHpGenerating() {
+
+	//DescriptorSizeを取得しておく
+	desriptorSizeSRV = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	desriptorSizeRTV = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+	desriptorSizeDSV = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
+
 	//=============================================各種デスクリプタヒープの生成================================================================
 
 	//RTV用のヒープでディスクリプタの数は2。RTVはShader内で触るものではないので、ShaderVisibleはfalse
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap = CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 2, false);
+	rtvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 2, false);
 
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap = CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
+	dsvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
 
 	//SRV用のヒープでディスクリプタの数は128。 SRVはShader内で触るものなので、ShaderVisibleはtrue
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap = CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 128, true);
+	srvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 128, true);
 
 	//================================================================================================================================
 
+
+}
+
+void DirectXFoundation::RTVInitialize() {
+	HRESULT hr;
+
 	//=====================================================レンダ‐ターゲットビューの初期化=========================================================
 
-	//SwapChainからResourceを引っ張ってくる
-	Microsoft::WRL::ComPtr<ID3D12Resource> swapChainResources[2]{ nullptr };
-	hr = swapChain->GetBuffer(0, IID_PPV_ARGS(&swapChainResources[0]));
+	for (uint32_t i = 0; i < 2; ++i) {
 
-	//上手く取得出来なければ起動できない
-	assert(SUCCEEDED(hr));
-	hr = swapChain->GetBuffer(1, IID_PPV_ARGS(&swapChainResources[1]));
-	assert(SUCCEEDED(hr));
+		hr = swapChain->GetBuffer(0, IID_PPV_ARGS(&swapChainResources[0]));
+		assert(SUCCEEDED(hr));
+
+	}
+
 
 	//RTVの設定
 	D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{};
@@ -51,17 +198,25 @@ void DirectXFoundation::Initialize(WindAPI* windAPI) {
 	//ディスクリプタの先頭を取得する
 	D3D12_CPU_DESCRIPTOR_HANDLE rtvStarHandle = rtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
 
-	//まず1つ目を作る。1つ目は最初の所に作る作る場所をこちらで指定してあげる必要がある
-	rtvHandles[0] = rtvStarHandle;
-	device->CreateRenderTargetView(swapChainResources[0].Get(), &rtvDesc, rtvHandles[0]);
+	//裏表二つ分
+	for (uint32_t i = 0; i < 2; ++i) {
 
-	//2つ目のディスクリプタハンドルを得る(自力で)
-	rtvHandles[1].ptr = rtvHandles[0].ptr + device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+		//まず1つ目を作る。1つ目は最初の所に作る作る場所をこちらで指定してあげる必要がある
+		rtvHandles[i] = rtvStarHandle;
 
-	//2つ目を作る
-	device->CreateRenderTargetView(swapChainResources[1].Get(), &rtvDesc, rtvHandles[1]);
+		//2つ目のディスクリプタハンドルを得る
+		rtvHandles[i].ptr += desriptorSizeRTV * i;
+
+		//2つ目を作る
+		device->CreateRenderTargetView(swapChainResources[i].Get(), &rtvDesc, rtvHandles[i]);
+
+	}
 
 	//======================================================================================================================================
+
+}
+
+void DirectXFoundation::DepthStencilViewInitialize() {
 
 	//==========================================================深度ステンシルビューの初期化========================================================================
 
@@ -74,6 +229,11 @@ void DirectXFoundation::Initialize(WindAPI* windAPI) {
 	device->CreateDepthStencilView(depthStencilResource.Get(), &dsvDesc, dsvDescriptorHeap->GetCPUDescriptorHandleForHeapStart());
 
 	//================================================================================================================================================
+
+}
+
+void DirectXFoundation::FenceInitialize() {
+	HRESULT hr;
 
 	//==================================================================フェンスの生成================================================================================-
 
@@ -88,6 +248,11 @@ void DirectXFoundation::Initialize(WindAPI* windAPI) {
 
 	//================================================================================================================================================
 
+
+}
+
+void DirectXFoundation::ViewPortInitialize() {
+
 	//===============================================================ビューポート矩形の初期化===============================================================================
 
 	//クライアント領域のサイズと一緒にして画面全体に表示
@@ -100,6 +265,10 @@ void DirectXFoundation::Initialize(WindAPI* windAPI) {
 
 	//===============================================================================================================================================
 
+}
+
+void DirectXFoundation::ScissorRectInitialize() {
+
 	//==================================================================シザリング矩形の生成=========================================================================
 
 	//基本的にビューポートと同じ矩形が構成されるようにする
@@ -109,6 +278,11 @@ void DirectXFoundation::Initialize(WindAPI* windAPI) {
 	scissorRect.bottom = WindAPI::kClientHeight;
 
 	//===============================================================================================================================================
+
+}
+
+void DirectXFoundation::DxcCompilerInitialize() {
+	HRESULT hr;
 
 	//=================================================================DCXコンパイラの生成================================================================================
 
@@ -120,6 +294,10 @@ void DirectXFoundation::Initialize(WindAPI* windAPI) {
 
 	//====================================================================================================================================================
 
+}
+
+void DirectXFoundation::ImGuiInitialize() {
+
 	//===================================================================ImGuiの初期化==============================================================================
 
 
@@ -129,7 +307,7 @@ void DirectXFoundation::Initialize(WindAPI* windAPI) {
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	ImGui::StyleColorsDark();
-	ImGui_ImplWin32_Init(windAPI->GetHInstance());
+	ImGui_ImplWin32_Init(windAPI->GetHwnd());
 	ImGui_ImplDX12_Init(device.Get(),
 		swapChainDesc.BufferCount,
 		rtvDesc.Format,
@@ -146,6 +324,29 @@ void DirectXFoundation::Initialize(WindAPI* windAPI) {
 
 	//=====================================================================================================================================================
 
+}
+
+void DirectXFoundation::Initialize(WindAPI* windAPI) {
+
+	//NULL検出
+	assert(windAPI);
+
+	//メンバ変数に記録
+	this->windAPI = windAPI;
+
+	// 各初期化処理を順番に呼び出す
+	DeviceInitialize();
+	CommandInitialize();
+	SwapchainGenerate();
+	DepthbufferGenerating();
+	DescriptorHpGenerating();
+	RTVInitialize();
+	DepthStencilViewInitialize();
+	FenceInitialize();
+	ViewPortInitialize();
+	ScissorRectInitialize();
+	DxcCompilerInitialize();
+	ImGuiInitialize();
 
 }
 
@@ -282,70 +483,6 @@ void DirectXFoundation::DeviceInitialize() {
 #endif
 
 	//=============================================================================================================================================
-
-}
-
-void DirectXFoundation::CommandInitialize() {
-
-	HRESULT hr;
-
-	//コマンドキューを生成する
-	Microsoft::WRL::ComPtr<ID3D12CommandQueue> commandQueue = nullptr;
-	D3D12_COMMAND_QUEUE_DESC commandQueueDesc{};
-
-	hr = device->CreateCommandQueue(&commandQueueDesc, IID_PPV_ARGS(&commandQueue));
-	assert(SUCCEEDED(hr));
-
-	//コマンドアロケータを生成する
-	Microsoft::WRL::ComPtr<ID3D12CommandAllocator> commandAllocator = nullptr;
-	hr = device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator));
-
-	//コマンドアロケータの生成がうまくいかなかったので起動できない
-	assert(SUCCEEDED(hr));
-
-	//コマンドリストを生成する
-	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList = nullptr;
-	hr = device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocator.Get(), nullptr, IID_PPV_ARGS(&commandList));
-
-	//コマンドリストの生成がうまくいかなかったので起動できない
-	assert(SUCCEEDED(hr));
-
-	hr = commandList->Close();
-	assert(SUCCEEDED(hr));
-
-}
-
-void DirectXFoundation::SwapchainGenerate() {
-
-
-//=====================================スワップチェーンの生成=============================================================
-
-//スワップチェーンを生成する
-	Microsoft::WRL::ComPtr<IDXGISwapChain4> swapChain = nullptr;
-
-	DXGI_SWAP_CHAIN_DESC1 swapChainDesc{};
-	swapChainDesc.Width = WindAPI::kClientWidth;
-	swapChainDesc.Height = WindAPI::kClientHeight;
-	swapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-	swapChainDesc.SampleDesc.Count = 1;
-	swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-	swapChainDesc.BufferCount = 2;
-	swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-
-	dxgiFactory->CreateSwapChainForHwnd(
-		commandQueue.Get(),
-		windAPI->GetHwnd(),
-		&swapChainDesc,
-		nullptr,
-		nullptr,
-		reinterpret_cast<IDXGISwapChain1**>(swapChain.GetAddressOf()));
-
-	//コマンドキュー、ウィンドウハンドル、設定を渡して生成する
-	//hr = dxgiFactory->CreateSwapChainForHwnd(commandQueue.Get(), hwnd, &swapChainDesc, nullptr, nullptr, reinterpret_cast<IDXGISwapChain1**>(&swapChain));
-	assert(SUCCEEDED(hr));
-
-	//=================================================================================================================
-
 
 }
 
