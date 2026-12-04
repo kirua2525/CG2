@@ -748,7 +748,7 @@ void DirectXFoundation::UpdateFixFPS() {
 
 			//1マイクロ秒スリープ
 			std::this_thread::sleep_for(std::chrono::microseconds(1));
-
+			
 		}
 	}
 
