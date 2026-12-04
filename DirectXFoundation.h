@@ -9,7 +9,7 @@
 #include <wrl.h>
 #include <string>
 #include <format>
-
+#include <chrono>
 
 class DirectXFoundation
 {
@@ -155,6 +155,15 @@ private:
 
 	//テクスチャファイルの読み込み
 	static DirectX::ScratchImage LoadTexture(const std::string& filePath);
+
+	//FPS固定初期化
+	void InitializeFixFPS();
+
+	//FPS固定更新
+	void UpdateFixFPS();
+
+	//記録時間(FPS固定用)
+	std::chrono::steady_clock::time_point reference_;
 
 };
 

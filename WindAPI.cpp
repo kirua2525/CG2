@@ -2,6 +2,8 @@
 
 #include "externals/imgui/imgui.h"
 
+#pragma comment(lib, "winmm.lib")
+
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 
@@ -36,6 +38,9 @@ LRESULT CALLBACK WindAPI::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM 
 void WindAPI::Initialize() {
 	
 	//HRESULT hr;
+
+	//システムタイマーの分解能を上げる
+	timeBeginPeriod(1);
 
 	//ウィンドウプロシージャ
 	wc.lpfnWndProc = WindowProc;
