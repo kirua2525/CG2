@@ -149,8 +149,6 @@ Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
 
 	//成功したログを出す
 	Log(ConvertString(std::format(L"Compile Succeeded, path:{}, profile:{}\n", filePath, profile)));
-	shaderSource->Release();
-	shaderResult->Release();
 
 	//実行用のバイナリを返却
 	return shaderBlob;
@@ -201,7 +199,7 @@ void UploadTextureData(Microsoft::WRL::ComPtr<ID3D12Resource> texture, const Dir
 }
 
 //バッファリソースを生成するヘルパー関数の実装
-Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(Microsoft::WRL::ComPtr<ID3D12Device> device, size_t sizeInBytes) {
+Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(ID3D12Device* device, size_t sizeInBytes) {
 
 	D3D12_HEAP_PROPERTIES uploadHeapProperties{};
 	uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
@@ -234,7 +232,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(Microsoft::WRL::ComP
 
 }
 
-Microsoft::WRL::ComPtr<ID3D12Resource> CreateTextureResource(Microsoft::WRL::ComPtr<ID3D12Device> device, const DirectX::TexMetadata& metadata)
+Microsoft::WRL::ComPtr<ID3D12Resource> CreateTextureResource(ID3D12Device* device, const DirectX::TexMetadata& metadata)
 {
 	///1. metadataを基にResourceの設定
 	D3D12_RESOURCE_DESC resourceDesc{};
@@ -287,21 +285,18 @@ void DirectXFoundation::CommandInitialize() {
 	HRESULT hr;
 
 	//コマンドキューを生成する
-	Microsoft::WRL::ComPtr<ID3D12CommandQueue> commandQueue = nullptr;
 	D3D12_COMMAND_QUEUE_DESC commandQueueDesc{};
 
 	hr = device->CreateCommandQueue(&commandQueueDesc, IID_PPV_ARGS(&commandQueue));
 	assert(SUCCEEDED(hr));
 
 	//コマンドアロケータを生成する
-	Microsoft::WRL::ComPtr<ID3D12CommandAllocator> commandAllocator = nullptr;
 	hr = device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator));
 
 	//コマンドアロケータの生成がうまくいかなかったので起動できない
 	assert(SUCCEEDED(hr));
 
 	//コマンドリストを生成する
-	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList = nullptr;
 	hr = device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocator.Get(), nullptr, IID_PPV_ARGS(&commandList));
 
 	//コマンドリストの生成がうまくいかなかったので起動できない
@@ -318,8 +313,6 @@ void DirectXFoundation::SwapchainGenerate() {
 	//=====================================スワップチェーンの生成=============================================================
 
 	//スワップチェーンを生成する
-	Microsoft::WRL::ComPtr<IDXGISwapChain4> swapChain = nullptr;
-
 	DXGI_SWAP_CHAIN_DESC1 swapChainDesc{};
 	swapChainDesc.Width = WindAPI::kClientWidth;
 	swapChainDesc.Height = WindAPI::kClientHeight;
@@ -351,7 +344,7 @@ void DirectXFoundation::DepthbufferGenerating() {
 
 	//============================================深度バッファの生成=================================================================
 
-	Microsoft::WRL::ComPtr<ID3D12Resource> depthStencilResource = CreateDepthStencilTextureResource(device, WindAPI::kClientWidth, WindAPI::kClientHeight);
+	depthStencilResource = CreateDepthStencilTextureResource(device, WindAPI::kClientWidth, WindAPI::kClientHeight);
 
 	//========================================================================================================================
 
@@ -386,7 +379,7 @@ void DirectXFoundation::RTVInitialize() {
 
 	for (uint32_t i = 0; i < 2; ++i) {
 
-		hr = swapChain->GetBuffer(0, IID_PPV_ARGS(&swapChainResources[0]));
+		hr = swapChain->GetBuffer(i, IID_PPV_ARGS(&swapChainResources[i]));
 		assert(SUCCEEDED(hr));
 
 	}
@@ -437,15 +430,13 @@ void DirectXFoundation::DepthStencilViewInitialize() {
 void DirectXFoundation::FenceInitialize() {
 	HRESULT hr;
 
-	//==================================================================フェンスの生成================================================================================-
-
-	uint64_t fenceValue = 0;
+	//==================================================================フェンスの生成================================================================================
 
 	hr = device->CreateFence(fenceValue, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence));
 	assert(SUCCEEDED(hr));
 
 	//FenceのSignalを持つためのイベントを作成する
-	HANDLE fenceEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+	fenceEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
 	assert(fenceEvent != nullptr);
 
 	//================================================================================================================================================
@@ -495,6 +486,8 @@ void DirectXFoundation::DxcCompilerInitialize() {
 	assert(SUCCEEDED(hr));
 
 	//====================================================================================================================================================
+
+	dxcUtils->CreateDefaultIncludeHandler(&includeHandler);
 
 }
 
@@ -631,9 +624,9 @@ void DirectXFoundation::PostDraw() {
 	//バリアを張る対象のリソース。現在のバックバッファに対して行う
 	barrier.Transition.pResource = swapChainResources[backBufferIndex].Get();
 
-	barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT;
+	barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
 
-	barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
+	barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
 
 	//TransitionBarrierを張る
 	commandList->ResourceBarrier(1, &barrier);

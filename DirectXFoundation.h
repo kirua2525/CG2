@@ -78,6 +78,12 @@ public:
 	ID3D12Device* GetDevice() const { return device.Get(); }
 	D3D12GraphicsCommandList* GetCommandList() const { return commandList.Get(); }
 
+	//シェダーコンパイル
+	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
+		const std::wstring& filePath,
+		const wchar_t* profile
+	);
+
 private:
 
 	//DirectX12デバイス
@@ -138,12 +144,6 @@ private:
 	//フェンス値
 	UINT64 fenceVal = 0;
 
-	//シェダーコンパイル
-	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
-		const std::wstring& filePath,
-		const wchar_t* profile
-	);
-
 	//バッファリソースの生成
 	Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(size_t sizeInBytes);
 
@@ -164,6 +164,8 @@ private:
 
 	//記録時間(FPS固定用)
 	std::chrono::steady_clock::time_point reference_;
+
+	Microsoft::WRL::ComPtr<IDxcIncludeHandler> includeHandler;
 
 };
 

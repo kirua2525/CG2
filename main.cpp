@@ -759,7 +759,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//DirectXの初期化
 	dxFoundation = new DirectXFoundation();
-	dxFoundation->Initialize();
+	dxFoundation->Initialize(windAPI);
+
+	ID3D12Device* device = dxFoundation->GetDevice();
 
 	HRESULT hr;
 
@@ -808,8 +810,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//ファイルを作って書き込み準備
 	std::ofstream logStream(logFilePath);
 
-	Microsoft::WRL::ComPtr<ID3D12Device> device = nullptr;
-
 	//ポインタ
 	KeyBoardInput* keyBoardInput = nullptr;
 
@@ -824,7 +824,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	MSG msg{};
 
 	//DXGIファクトリーの生成
-	Microsoft::WRL::ComPtr<IDXGIFactory7> dxgiFactory = nullptr;
+	ID3D12Device* device = dxFoundation->GetDevice();
 
 	//Textureを読んで転送する
 	DirectX::ScratchImage mipImages = LoadTexture("resources/uvChecker.png");
@@ -834,13 +834,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//RTVを2つ作るのでディスクリプタを2つ用意
 	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandles[2];
-
-	//初期化0でFenceを作る
-	Microsoft::WRL::ComPtr<ID3D12Fence> fence = nullptr;
-
-	//dxcCompilerを初期化
-	Microsoft::WRL::ComPtr<IDxcUtils> dxcUtils = nullptr;
-	Microsoft::WRL::ComPtr<IDxcCompiler3> dxcCompiler = nullptr;
 
 	//現時点でincludeはしないが、includeに対応するための設定を行っておく
 	Microsoft::WRL::ComPtr<IDxcIncludeHandler> includeHandler = nullptr;
@@ -965,10 +958,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
 
 	//Shaderをコンパイルする
-	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = CompileShader(L"resources/Shader/ObJect3d.VS.hlsl", L"vs_6_0", dxcUtils, dxcCompiler, includeHandler);
+	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxFoundation->CompileShader(L"resources/Shader/ObJect3d.VS.hlsl", L"vs_6_0");
 	assert(vertexShaderBlob != nullptr);
 
-	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = CompileShader(L"resources/Shader/Object3d.PS.hlsl", L"ps_6_0", dxcUtils, dxcCompiler, includeHandler);
+	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = dxFoundation->CompileShader(L"resources/Shader/Object3d.PS.hlsl", L"ps_6_0");
 	assert(pixelShaderBlob != nullptr);
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPipelineStateDesc{};
@@ -1115,20 +1108,31 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	srvDesc.Texture2D.MipLevels = UINT(metadata.mipLevels);
 
 	// 1. 基本となる先頭のハンドルを取得
-	D3D12_CPU_DESCRIPTOR_HANDLE baseCpuHandle = srvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
-	D3D12_GPU_DESCRIPTOR_HANDLE baseGpuHandle = srvDescriptorHeap->GetGPUDescriptorHandleForHeapStart();
-	UINT incrementSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	//D3D12_CPU_DESCRIPTOR_HANDLE baseCpuHandle = srvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
+	//D3D12_GPU_DESCRIPTOR_HANDLE baseGpuHandle = srvDescriptorHeap->GetGPUDescriptorHandleForHeapStart();
+	//UINT incrementSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
-	// 2. 【0番目】をテクスチャ（SRV）用にする
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU = baseCpuHandle;
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU = baseGpuHandle;
-
-	// テクスチャSRVの生成（0番目に書き込む）
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU = dxFoundation->GetSRVCPUDescriptorHandle(0);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU = dxFoundation->GetSRVGPUDescriptorHandle(0);
 	device->CreateShaderResourceView(textureResource.Get(), &srvDesc, textureSrvHandleCPU);
 
+	// 2. 【0番目】をテクスチャ（SRV）用にする
+	//D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU = baseCpuHandle;
+	//D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU = baseGpuHandle;
+
+	// テクスチャSRVの生成（0番目に書き込む）
+	//device->CreateShaderResourceView(textureResource.Get(), &srvDesc, textureSrvHandleCPU);
+
 	// 3. 【1番目】（1つ進めた場所）を ImGui 用にする
-	D3D12_CPU_DESCRIPTOR_HANDLE imguiSrvHandleCPU = baseCpuHandle;
-	D3D12_GPU_DESCRIPTOR_HANDLE imguiSrvHandleGPU = baseGpuHandle;
+	//D3D12_CPU_DESCRIPTOR_HANDLE imguiSrvHandleCPU = baseCpuHandle;
+	//D3D12_GPU_DESCRIPTOR_HANDLE imguiSrvHandleGPU = baseGpuHandle;
+	D3D12_CPU_DESCRIPTOR_HANDLE imguiSrvHandleCPU = dxFoundation->GetSRVCPUDescriptorHandle(0);
+	D3D12_GPU_DESCRIPTOR_HANDLE imguiSrvHandleGPU = dxFoundation->GetSRVGPUDescriptorHandle(0);
+	
+	//【２番目】をテクスチャ2ようにする
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2 = dxFoundation->GetSRVCPUDescriptorHandle(2);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU2 = dxFoundation->GetSRVGPUDescriptorHandle(2);
+	device->CreateShaderResourceView(textureResource2.Get(), &srvDesc2, textureSrvHandleCPU2);
 
 	imguiSrvHandleCPU.ptr += incrementSize;
 	imguiSrvHandleGPU.ptr += incrementSize;
@@ -1352,8 +1356,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		//Windowsにメッセージが来てたら最優先で処理される
 		if (windAPI->ProcessMessage()) {
 
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
+			break;
 
 		} else {
 
@@ -1476,6 +1479,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			//描画前処理
 			dxFoundation->PreDraw();
+			ID3D12GraphicsCommandList* commandList = dxFoundation->GetCommandList();
 
 			//RootSignatureを設定。P50に設定しているけど別途設定が必要
 			commandList->SetGraphicsRootSignature(rootSignature.Get());
@@ -1544,46 +1548,42 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #endif
 
-			//遷移前(現在)のResourceState
-			barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-
-			//遷移後のResourceState
-			barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
-
-			commandList->ResourceBarrier(1, &barrier);
-
 		}
 
-	}
-
-	if (fenceEvent) {
-
-		CloseHandle(fenceEvent);
-		fenceEvent = nullptr;
+		//描画後処理7
+		dxFoundation->PostDraw();
 
 	}
 
-	//描画後処理7
-	dxFoundation->PostDraw();
+	//ImGuiの終了処理
+#ifdef USE_IMGUI
+
+	ImGui_ImplDX12_Shutdown();
+	ImGui_ImplWin32_Shutdown();
+	ImGui::DestroyContext();
+
+#endif 
+
 
 	//音声データ解放
 	//SoundUnload(&soundData1);
 
 	//xAudio2解放
-	//xAudio2.Reset();
-
-	//WindowsAPIの終了処理
-	windAPI->Finalize();
+	//xAudio2.Reset();	
 
 	//入力開放
 	delete keyBoardInput;
-
-	//WindowsAPI解放
-	delete windAPI;
-	windAPI = nullptr;
+	keyBoardInput = nullptr;
 
 	//DirectX解放
 	delete dxFoundation;
+	dxFoundation = nullptr;
+
+	//WindowsAPIの終了処理
+	windAPI->Finalize();
+	delete windAPI;
+	windAPI = nullptr;
+
 
 #ifdef USE_IMGUI
 
@@ -1593,8 +1593,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	ImGui_ImplWin32_Shutdown();
 	ImGui::DestroyContext();
 #endif
-
-	CloseWindow(windAPI->GetHwnd());
 
 	//出力ウィンドウへの文字出力
 	Log("Hello,DirectX!\n");
