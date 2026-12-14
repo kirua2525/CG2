@@ -10,14 +10,20 @@
     <Filter Include="Source Files\Shaders">
       <UniqueIdentifier>{d665bb3f-6d2a-415d-83f5-abd5c813962b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\DirectX">
+    <Filter Include="Source Files\Core">
+      <UniqueIdentifier>{d0ed10ed-1203-41bb-958b-61e0b426080e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\I  File">
+      <UniqueIdentifier>{d277f55f-6e87-40c5-a4ba-185c502c479d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Compression">
+      <UniqueIdentifier>{23346aef-5919-404e-857b-18e43ca707d3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Image">
+      <UniqueIdentifier>{7c9b3fe6-05a6-4b89-b119-5c0fa875ccfe}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Direct3D">
       <UniqueIdentifier>{19b017c6-3106-48b3-86ee-285b1c6a0a25}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\audio">
-      <UniqueIdentifier>{ee2170b5-8cec-467d-a0cd-a2c5b5f942f5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\imgui">
-      <UniqueIdentifier>{cff6ffcd-8d70-4cd9-bbb3-bebd23c5a28a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -27,94 +33,92 @@
     <CLInclude Include="DirectXTex.inl">
       <Filter>Header Files</Filter>
     </CLInclude>
-    <ClCompile Include="BC4BC5.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClInclude Include="BCDirectCompute.h">
-      <Filter>Source Files</Filter>
-    </ClInclude>
-    <CLInclude Include="DDS.h">
-      <Filter>Source Files</Filter>
-    </CLInclude>
     <CLInclude Include="DirectXTexP.h">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Core</Filter>
     </CLInclude>
     <ClInclude Include="filters.h">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Core</Filter>
     </ClInclude>
     <CLInclude Include="scoped.h">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Core</Filter>
     </CLInclude>
+    <CLInclude Include="DDS.h">
+      <Filter>Source Files\I  File</Filter>
+    </CLInclude>
+    <CLInclude Include="BC.h">
+      <Filter>Source Files\Compression</Filter>
+    </CLInclude>
+    <ClInclude Include="BCDirectCompute.h">
+      <Filter>Source Files\Compression</Filter>
+    </ClInclude>
     <ClInclude Include="d3dx12.h">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Direct3D</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="BC.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="BC6HBC7.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="BCDirectCompute.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexCompress.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexCompressGPU.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexConvert.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexD3D11.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexDDS.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexFlipRotate.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="DirectXTexImage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexMipMaps.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Core</Filter>
     </ClCompile>
     <ClCompile Include="DirectXTexMisc.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexNormalMaps.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexPMAlpha.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexResize.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXTexTGA.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Core</Filter>
     </ClCompile>
     <ClCompile Include="DirectXTexUtil.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Core</Filter>
     </ClCompile>
-    <ClCompile Include="DirectXTexWIC.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="DirectXTexDDS.cpp">
+      <Filter>Source Files\I  File</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexTGA.cpp">
+      <Filter>Source Files\I  File</Filter>
     </ClCompile>
     <ClCompile Include="DirectXTexHDR.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\I  File</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexWIC.cpp">
+      <Filter>Source Files\I  File</Filter>
+    </ClCompile>
+    <ClCompile Include="BC.cpp">
+      <Filter>Source Files\Compression</Filter>
+    </ClCompile>
+    <ClCompile Include="BC4BC5.cpp">
+      <Filter>Source Files\Compression</Filter>
+    </ClCompile>
+    <ClCompile Include="BC6HBC7.cpp">
+      <Filter>Source Files\Compression</Filter>
+    </ClCompile>
+    <ClCompile Include="BCDirectCompute.cpp">
+      <Filter>Source Files\Compression</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexCompress.cpp">
+      <Filter>Source Files\Compression</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexCompressGPU.cpp">
+      <Filter>Source Files\Compression</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexConvert.cpp">
+      <Filter>Source Files\Image</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexResize.cpp">
+      <Filter>Source Files\Image</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexMipMaps.cpp">
+      <Filter>Source Files\Image</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexFlipRotate.cpp">
+      <Filter>Source Files\Image</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexNormalMaps.cpp">
+      <Filter>Source Files\Image</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexPMAlpha.cpp">
+      <Filter>Source Files\Image</Filter>
+    </ClCompile>
+    <ClCompile Include="DirectXTexD3D11.cpp">
+      <Filter>Source Files\Direct3D</Filter>
     </ClCompile>
     <ClCompile Include="DirectXTexD3D12.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Direct3D</Filter>
     </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <CLInclude Include="BC.h">
-      <Filter>Source Files</Filter>
-    </CLInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shaders\CompileShaders.cmd">
