@@ -1689,6 +1689,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	const uint32_t kNumInstance = 10; //インスタンス数
 	//Instancing用のTransformationMatrixリソースを作る
 	Microsoft::WRL::ComPtr<ID3D12Resource> instancingResource = CreateBufferResource(device, sizeof(ParticleForGPU) * kNumInstance);
+
+	//ParticleForGPU* instancingData = nullptr;	
 	//書き込むためのアドレスを取得
 	TransformationMatrix* instancingData = nullptr;
 	instancingResource->Map(0, nullptr, reinterpret_cast<void**>(&instancingData));
@@ -1697,7 +1699,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 		instancingData[index].WVP = MakeIdentity4x4();
 		instancingData[index].World = MakeIdentity4x4();
-		instancingData[index].color = Vector4(1.0f, 1.0f, 1.0f);
+		instancingData[index].color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 
 	}
 
@@ -1956,7 +1958,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//Particleの作成
 	Particle particles[kNumInstance];
-	
+
 	for (uint32_t index = 0; index < kNumInstance; ++index) {
 
 		particles[index] = MakeNewParticle(randomEngine);
@@ -2032,6 +2034,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				Matrix4x4 worldMatrix = MakeAffineMatrix(particles[index].transform.scale, particles[index].transform.rotate, particles[index].transform.translate);
 				instancingData[index].WVP = Multiply(worldMatrix, viewProjectionMatrix);
 				instancingData[index].World = worldMatrix;
+
+				instancingData[index].color = particles[index].color;
 
 			}
 			

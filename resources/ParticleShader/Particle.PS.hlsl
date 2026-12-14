@@ -34,7 +34,6 @@ struct DirectionalLight
     
 };
 
-
 ConstantBuffer<Material> gMaterial : register(b0);
 //ConstantBuffer<DirectionalLight> gDirectionalLight : register(b1);
 

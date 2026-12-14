@@ -29,6 +29,14 @@ struct VertexShaderInput
     
 };
 
+struct VertexShaderOutput
+{
+    
+    float32_t4 position : SV_Position;
+    float32_t4 texcoord : TEXCOORD01;
+    float32_t4 color : COLOR0;
+    
+};
 
 VertexShaderOutput main(VertexShaderInput input, uint instanceId : SV_InstanceID)
 {
@@ -39,7 +47,8 @@ VertexShaderOutput main(VertexShaderInput input, uint instanceId : SV_InstanceID
     output.texcoord = input.texcoord;
    // output.normal = normalize(mul(input.normal, (float32_t3x3)gTransformationMatrix[instanceId].World));
     output.color = gParticle[instanceId].color;
- 
+
+    
     return output;
 	
 }
