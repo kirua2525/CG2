@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "C:\\Users\\User\\source\\repos\\CG2\\project\\CG2\\Debug\\main.obj",
+            "outputs": [
+                "C:\\Users\\User\\source\\repos\\CG2\\project\\CG2\\Debug\\main.cpp.obj.dt.module.json",
+                "C:\\Users\\User\\source\\repos\\CG2\\project\\CG2\\Debug\\main.cpp.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}
